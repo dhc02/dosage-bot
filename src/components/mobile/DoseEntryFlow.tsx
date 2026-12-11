@@ -5,6 +5,7 @@ import { useUIStore } from '../../store/ui-store'
 import { useDosePreview, type PendingDose } from '../../hooks/useDosePreview'
 import { DoseEntryForm } from './DoseEntryForm'
 import { DosePreview } from './DosePreview'
+import type { Plan } from '../../types'
 
 function roundedNowTime(): string {
   const now = new Date()
@@ -18,11 +19,21 @@ function todayDate(): string {
   return format(new Date(), 'yyyy-MM-dd')
 }
 
-function defaultPending(): PendingDose {
+// Strength recorded on the most recent dose, so the same vial is pre-selected next time
+function lastStrength(plan: Plan | undefined): number | undefined {
+  const withStrength = (plan?.doses ?? []).filter(d => d.strengthMgPerMl != null)
+  if (withStrength.length === 0) return undefined
+  return withStrength.reduce((a, b) =>
+    `${b.date}T${b.time}` > `${a.date}T${a.time}` ? b : a
+  ).strengthMgPerMl
+}
+
+function defaultPending(plan?: Plan): PendingDose {
   return {
     date: todayDate(),
     time: roundedNowTime(),
     amountMg: 0,
+    strengthMgPerMl: lastStrength(plan),
   }
 }
 
@@ -35,14 +46,14 @@ export function DoseEntryFlow() {
   } = useUIStore()
   const { getActivePlan, addPlan, addDose } = usePatientStore()
 
-  const [pending, setPending] = useState<PendingDose>(defaultPending)
+  const [pending, setPending] = useState<PendingDose>(() => defaultPending())
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
   // Reset state when the flow opens
   useEffect(() => {
     if (showDoseEntry) {
-      setPending(defaultPending())
+      setPending(defaultPending(usePatientStore.getState().getActivePlan('actual')))
       setSaving(false)
     }
   }, [showDoseEntry])
@@ -73,6 +84,7 @@ export function DoseEntryFlow() {
       time: pending.time,
       amountMg: pending.amountMg,
       injectionSite: pending.injectionSite,
+      strengthMgPerMl: pending.strengthMgPerMl,
     })
 
     setToast(`Saved ${pending.amountMg}mg`)

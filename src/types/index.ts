@@ -37,6 +37,7 @@ export interface Dose {
   time: string;       // HH:mm
   amountMg: number;
   injectionSite?: InjectionSite;
+  strengthMgPerMl?: number; // solution strength used, if recorded
   note?: string;
   weightLbs?: number; // patient weight at time of dose (overrides plan default)
 }

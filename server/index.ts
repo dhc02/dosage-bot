@@ -155,7 +155,7 @@ function computeDiff(oldData: Record<string, unknown>, newData: Record<string, u
       }
 
       const fields: Record<string, FieldChange> = {}
-      for (const key of ['date', 'time', 'amountMg', 'injectionSite', 'note', 'weightLbs']) {
+      for (const key of ['date', 'time', 'amountMg', 'injectionSite', 'strengthMgPerMl', 'note', 'weightLbs']) {
         if (JSON.stringify(oldDose[key]) !== JSON.stringify(newDose[key])) {
           fields[key] = { old: oldDose[key], new: newDose[key] }
         }

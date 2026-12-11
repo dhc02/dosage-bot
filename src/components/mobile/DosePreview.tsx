@@ -10,6 +10,7 @@ import {
 } from 'recharts'
 import { format } from 'date-fns'
 import type { DosePreviewResult, PendingDose } from '../../hooks/useDosePreview'
+import { computeDrawVolume, formatMl, formatUnits } from '../../lib/draw-volume'
 
 interface Props {
   pending: PendingDose;
@@ -37,6 +38,8 @@ export function DosePreview({ pending, preview, onBack, onConfirm, saving }: Pro
   const beforeSlope = SLOPE_CONFIG[classifySlope(beforePerDay)]
   const afterSlope = SLOPE_CONFIG[classifySlope(afterPerDay)]
 
+  const draw = computeDrawVolume(pending.amountMg, pending.strengthMgPerMl)
+
   const chartData = preview.curve.map(p => ({
     timestamp: p.timestamp,
     existing: p.baseline > 1e-6 ? Number(p.baseline.toFixed(3)) : null,
@@ -63,6 +66,11 @@ export function DosePreview({ pending, preview, onBack, onConfirm, saving }: Pro
             on {format(new Date(preview.doseTimestampMs), 'MMM d, yyyy')} at {pending.time}
           </span>
         </div>
+        {draw && (
+          <div className="font-mono text-sm tabular-nums text-text-secondary mt-1">
+            Draw {formatUnits(draw.units)} units ({formatMl(draw.ml)} mL) at {pending.strengthMgPerMl} mg/mL
+          </div>
+        )}
       </div>
 
       {/* Before / After */}

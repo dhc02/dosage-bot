@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { addDays, parseISO, format } from 'date-fns'
 import type { PendingDose } from '../../hooks/useDosePreview'
 import { INJECTION_SITES, INJECTION_SITE_LABELS } from '../../types'
+import { SolutionStrength } from './SolutionStrength'
 
 const QUICK_DOSES = [2.5, 5, 7.5, 10, 12.5, 15]
 
@@ -127,6 +128,12 @@ export function DoseEntryForm({ value, onChange, onNext, onCancel }: Props) {
           })}
         </div>
       </div>
+
+      <SolutionStrength
+        amountMg={amountValid ? parsedAmount : 0}
+        strength={value.strengthMgPerMl}
+        onChange={s => onChange({ ...value, strengthMgPerMl: s })}
+      />
 
       {/* Date */}
       <div className="mb-5">

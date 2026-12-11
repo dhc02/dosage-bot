@@ -11,6 +11,7 @@ export interface PendingDose {
   time: string;
   amountMg: number;
   injectionSite?: InjectionSite;
+  strengthMgPerMl?: number;
 }
 
 export interface DosePreviewCurvePoint {
