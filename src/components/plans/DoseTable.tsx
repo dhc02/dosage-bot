@@ -7,6 +7,13 @@ import { QuickSchedule } from './QuickSchedule'
 import { TimeInput } from '../shared/TimeInput'
 import { INJECTION_SITE_LABELS, type InjectionSite } from '../../types'
 import type { Plan } from '../../types'
+import {
+  COMMON_STRENGTHS_MG_PER_ML,
+  UNITS_PER_ML,
+  computeDrawVolume,
+  formatMl,
+  formatUnits,
+} from '../../lib/draw-volume'
 
 export function DoseTable() {
   const { getActivePatient, addDose, updateDose, removeDose, updatePlanStartingWeight } = usePatientStore()
@@ -47,6 +54,7 @@ export function DoseTable() {
       date: nextDate,
       time: lastDose?.time ?? '08:00',
       amountMg: lastDose?.amountMg ?? 2.5,
+      strengthMgPerMl: lastDose?.strengthMgPerMl,
       weightLbs: showWeight ? lastDose?.weightLbs : undefined,
     })
   }
@@ -106,13 +114,18 @@ export function DoseTable() {
                 {showWeight && (
                   <th className="text-right px-3 py-2 font-medium text-text-secondary text-xs">Weight (lbs)</th>
                 )}
+                <th className="text-right px-3 py-2 font-medium text-text-secondary text-xs">Strength (mg/mL)</th>
+                <th className="text-right px-3 py-2 font-medium text-text-secondary text-xs" title="Volume to draw. Units are for a U-100 syringe (100 units = 1 mL).">Draw</th>
                 <th className="text-left px-3 py-2 font-medium text-text-secondary text-xs">Site</th>
                 <th className="text-left px-3 py-2 font-medium text-text-secondary text-xs">Note</th>
                 <th className="w-8"></th>
               </tr>
             </thead>
             <tbody>
-              {sortedDoses.map((dose, i) => (
+              {sortedDoses.map((dose, i) => {
+                const draw = computeDrawVolume(dose.amountMg, dose.strengthMgPerMl)
+                const tooMuch = !!draw && draw.units > UNITS_PER_ML
+                return (
                 <tr key={dose.id} className={`border-b border-border last:border-b-0 hover:bg-surface-alt/50 ${i % 2 === 0 ? '' : 'bg-surface-alt/30'}`}>
                   <td className="px-3 py-1.5">
                     <input
@@ -154,6 +167,37 @@ export function DoseTable() {
                       />
                     </td>
                   )}
+                  <td className="px-3 py-1.5 text-right">
+                    <input
+                      type="number"
+                      list="strength-options"
+                      value={dose.strengthMgPerMl ?? ''}
+                      placeholder="—"
+                      aria-label="Solution strength in mg per mL"
+                      onChange={e => {
+                        const val = e.target.value ? parseFloat(e.target.value) : undefined
+                        updateDose(plan.id, dose.id, { strengthMgPerMl: val && val > 0 ? val : undefined })
+                      }}
+                      step="any"
+                      min="0"
+                      className="w-24 text-right font-mono text-sm bg-transparent border border-border rounded px-1.5 py-0.5 outline-none focus:border-primary-400 placeholder:text-border"
+                    />
+                  </td>
+                  <td
+                    className={`px-3 py-1.5 text-right font-mono text-sm tabular-nums whitespace-nowrap ${tooMuch ? 'text-red-500 font-medium' : 'text-text'}`}
+                    title={tooMuch ? 'More than a full 1 mL (100 unit) syringe — check the strength.' : undefined}
+                    data-testid="row-draw"
+                  >
+                    {draw ? (
+                      <>
+                        {formatUnits(draw.units)}<span className="text-xs text-text-secondary"> u · </span>
+                        {formatMl(draw.ml)}<span className="text-xs text-text-secondary"> mL</span>
+                        {tooMuch && ' ⚠'}
+                      </>
+                    ) : (
+                      <span className="text-border">—</span>
+                    )}
+                  </td>
                   <td className="px-3 py-1.5">
                     <select
                       value={dose.injectionSite ?? ''}
@@ -191,9 +235,13 @@ export function DoseTable() {
                     </button>
                   </td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
+          <datalist id="strength-options">
+            {COMMON_STRENGTHS_MG_PER_ML.map(s => <option key={s} value={s} />)}
+          </datalist>
         </div>
       )}
 

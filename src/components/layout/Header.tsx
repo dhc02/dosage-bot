@@ -4,6 +4,7 @@ import { ViewModeToggle } from '../shared/ViewModeToggle'
 import { UndoRedoButtons } from '../shared/UndoRedoButtons'
 import { ChangelogPanel } from '../shared/ChangelogPanel'
 import { usePatientStore } from '../../store/patient-store'
+import { useUIStore } from '../../store/ui-store'
 
 export function Header() {
   const [showChangelog, setShowChangelog] = useState(false)
@@ -11,6 +12,7 @@ export function Header() {
   const redo = usePatientStore(s => s.redo)
   const hasUndo = usePatientStore(s => s.hasUndo)
   const hasRedo = usePatientStore(s => s.hasRedo)
+  const openDoseEntry = useUIStore(s => s.openDoseEntry)
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -41,6 +43,13 @@ export function Header() {
           <UndoRedoButtons onOpenHistory={() => setShowChangelog(true)} />
         </div>
         <div className="flex items-center gap-3">
+          <button
+            onClick={openDoseEntry}
+            className="text-sm px-3 py-1.5 rounded-md bg-primary-600 text-white font-medium hover:bg-primary-700 transition-colors"
+            title="Record a dose you took (saved to your actual plan)"
+          >
+            + Log a Dose
+          </button>
           <ViewModeToggle />
           <PatientSelector />
         </div>
